@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expenses | Expense Tracker</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <nav class="top-nav">
+      <div class="brand">Expense Tracker</div>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="themeToggle">🌙 Dark mode</button>
+        <div class="nav-links">
+          <a href="/expenses">Dashboard</a>
+          <a href="/chart">Chart</a>
+          <a href="/logout">Logout</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container">
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h1>Manage expenses</h1>
+            <p class="subtitle">Welcome, <strong><%= user.username %></strong>. Keep your budget organized in one place.</p>
+          </div>
+          <div class="badge">📊 Budget made simple</div>
+        </div>
+
+        <% if (success) { %>
+          <div class="alert success"><%= success %></div>
+        <% } %>
+
+        <% if (error) { %>
+          <div class="alert error"><%= error %></div>
+        <% } %>
+
+        <form action="<%= editingExpense ? '/expenses/' + editingExpense.id : '/expenses' %>" method="post" class="expense-form">
+          <label>
+            Category
+            <input type="text" name="category" value="<%= editingExpense ? editingExpense.category : '' %>" required />
+          </label>
+          <label>
+            Amount
+            <input type="number" step="0.01" min="0.01" name="amount" value="<%= editingExpense ? editingExpense.amount : '' %>" required />
+          </label>
+          <label>
+            Comments
+            <textarea name="comments" rows="3"><%= editingExpense ? editingExpense.comments : '' %></textarea>
+          </label>
+          <button type="submit"><%= editingExpense ? 'Save Changes' : 'Add Expense' %></button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-heading">
+          <div>
+            <h2>Expense history</h2>
+            <p class="subtitle">A quick view of your recent spending.</p>
+          </div>
+          <div class="badge">⚡ Live snapshot</div>
+        </div>
+
+        <div class="summary-grid">
+          <article class="summary-card">
+            <span>Total spent</span>
+            <strong>₹<%= (summary?.totalAmount || 0).toFixed(2) %></strong>
+          </article>
+          <article class="summary-card">
+            <span>Entries</span>
+            <strong><%= summary?.expenseCount || 0 %></strong>
+          </article>
+          <article class="summary-card">
+            <span>Largest expense</span>
+            <strong><%= summary?.largestExpense ? '₹' + summary.largestExpense.amount.toFixed(2) : '—' %></strong>
+          </article>
+        </div>
+
+        <div class="activity-panel">
+          <h3>Recent activity</h3>
+          <% if (summary.recentActivity.length === 0) { %>
+            <p class="empty-state">No recent activity yet.</p>
+          <% } else { %>
+            <ul class="activity-list">
+              <% summary.recentActivity.forEach((expense) => { %>
+                <li class="activity-item">
+                  <div>
+                    <strong><%= expense.category %></strong>
+                    <div class="activity-meta">₹<%= Number(expense.amount).toFixed(2) %></div>
+                  </div>
+                  <div class="activity-meta"><%= new Date(expense.created_at.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) %></div>
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+        </div>
+
+        <% if (expenses.length === 0) { %>
+          <p class="empty-state">No expenses yet. Add your first one above.</p>
+        <% } else { %>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Created At</th>
+                <th>Updated At</th>
+                <th>Comments</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% expenses.forEach((expense) => { %>
+                <tr>
+                  <td><%= expense.category %></td>
+                  <td>₹<%= Number(expense.amount).toFixed(2) %></td>
+                  <td><%= new Date(expense.created_at.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) %></td>
+                  <td><%= new Date(expense.updated_at.replace(' ', 'T') + 'Z').toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }) %></td>
+                  <td><%= expense.comments || '—' %></td>
+                  <td class="actions">
+                    <a href="/expenses/<%= expense.id %>/edit">Edit</a>
+                    <form action="/expenses/<%= expense.id %>/delete" method="post" class="inline-form">
+                      <button type="submit" class="danger">Delete</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } %>
+      </section>
+    </main>
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const savedTheme = localStorage.getItem('theme');
+      const initialTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.setAttribute('data-theme', initialTheme);
+      const updateToggle = () => {
+        if (!toggle) return;
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        toggle.textContent = isDark ? '☀️ Light mode' : '🌙 Dark mode';
+      };
+      updateToggle();
+      toggle?.addEventListener('click', () => {
+        const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', nextTheme);
+        localStorage.setItem('theme', nextTheme);
+        updateToggle();
+      });
+    </script>
+  </body>
+</html>

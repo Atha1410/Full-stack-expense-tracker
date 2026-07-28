@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expense Chart | Expense Tracker</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <nav class="top-nav">
+      <div class="brand">Expense Tracker</div>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" id="themeToggle">🌙 Dark mode</button>
+        <div class="nav-links">
+          <a href="/expenses">Dashboard</a>
+          <a href="/chart">Chart</a>
+          <a href="/logout">Logout</a>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container">
+      <section class="card chart-card">
+        <div class="section-heading" style="justify-content:center; flex-direction:column;">
+          <h1>Category-wise expense distribution</h1>
+          <div class="badge">📈 See where your money goes</div>
+        </div>
+        <p class="subtitle">A quick, visual view of your spending patterns.</p>
+        <div class="chart-container">
+          <canvas id="expenseChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card chart-card">
+        <div class="section-heading" style="justify-content:center; flex-direction:column;">
+          <h1>Monthly trend</h1>
+          <div class="badge">📅 Spending over time</div>
+        </div>
+        <p class="subtitle">Track how your spending changes month to month.</p>
+        <div class="chart-container">
+          <canvas id="monthlyChart"></canvas>
+          <div id="monthlyEmpty" class="empty-state" style="display:none;">Add expenses to see your monthly spending trend.</div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const labels = <%- labels %>;
+      const values = <%- values %>;
+      const colors = <%- colors %>;
+      <% if (typeof monthlyLabels !== 'undefined' && typeof monthlyValues !== 'undefined') { %>
+        const monthlyLabels = <%- monthlyLabels %>;
+        const monthlyValues = <%- monthlyValues %>;
+      <% } else { %>
+        const monthlyLabels = [];
+        const monthlyValues = [];
+      <% } %>
+
+      const ctx = document.getElementById('expenseChart');
+      new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: labels.map(label => label + ' (₹)'),
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderColor: '#ffffff',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+
+      const monthlyCtx = document.getElementById('monthlyChart');
+      const monthlyEmpty = document.getElementById('monthlyEmpty');
+      if (monthlyLabels.length === 0 || monthlyValues.length === 0) {
+        monthlyCtx.style.display = 'none';
+        monthlyEmpty.style.display = 'block';
+      } else {
+        monthlyEmpty.style.display = 'none';
+        new Chart(monthlyCtx, {
+          type: 'bar',
+          data: {
+            labels: monthlyLabels,
+            datasets: [{
+              label: 'Monthly spending',
+              data: monthlyValues,
+              backgroundColor: '#4f46e5',
+              borderRadius: 12,
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: (context) => '₹' + context.parsed.y.toFixed(2) } }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: (value) => '₹' + value
+                }
+              }
+            }
+          }
+        });
+      }
+    </script>
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const savedTheme = localStorage.getItem('theme');
+      const initialTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.setAttribute('data-theme', initialTheme);
+      const updateToggle = () => {
+        if (!toggle) return;
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        toggle.textContent = isDark ? '☀️ Light mode' : '🌙 Dark mode';
+      };
+      updateToggle();
+      toggle?.addEventListener('click', () => {
+        const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', nextTheme);
+        localStorage.setItem('theme', nextTheme);
+        updateToggle();
+      });
+    </script>
+  </body>
+</html>

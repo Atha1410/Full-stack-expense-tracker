@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign Up | Expense Tracker</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="auth-shell">
+      <section class="card auth-card">
+        <div class="theme-switch-row">
+          <button type="button" class="theme-toggle theme-toggle-inline" id="themeToggle">🌙 Dark mode</button>
+        </div>
+        <div class="badge auth-badge">✨ Build smarter money habits</div>
+        <h1>Create an account</h1>
+        <p class="subtitle">Start tracking your expenses today in a simple, polished way.</p>
+
+        <% if (error) { %>
+          <div class="alert error"><%= error %></div>
+        <% } %>
+
+        <form action="/signup" method="post" class="auth-form">
+          <label>
+            Username
+            <input type="text" name="username" required />
+          </label>
+          <label>
+            Password
+            <input type="password" name="password" required />
+          </label>
+          <button type="submit">Create Account</button>
+        </form>
+
+        <p class="switch-link">
+          Already have an account? <a href="/login">Log in</a>
+        </p>
+      </section>
+    </main>
+    <script>
+      const root = document.documentElement;
+      const toggle = document.getElementById('themeToggle');
+      const savedTheme = localStorage.getItem('theme');
+      const initialTheme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.setAttribute('data-theme', initialTheme);
+      const updateToggle = () => {
+        if (!toggle) return;
+        const isDark = root.getAttribute('data-theme') === 'dark';
+        toggle.textContent = isDark ? '☀️ Light mode' : '🌙 Dark mode';
+      };
+      updateToggle();
+      toggle?.addEventListener('click', () => {
+        const nextTheme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', nextTheme);
+        localStorage.setItem('theme', nextTheme);
+        updateToggle();
+      });
+    </script>
+  </body>
+</html>
